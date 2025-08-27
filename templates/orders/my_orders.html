@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}我的訂單 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">我的訂單</h2>
+            
+            {% if not is_authenticated %}
+            <div class="alert alert-info">
+                <h5><i class="bi bi-info-circle"></i> 提示</h5>
+                <p class="mb-2">{{ message }}</p>
+                <a href="{% url 'account_login' %}" class="btn btn-primary">立即登錄</a>
+            </div>
+            {% else %}
+            
+            <!-- 進行中的訂單 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock"></i> 進行中的訂單</h5>
+                </div>
+                <div class="card-body">
+                    {% if active_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>團購</th>
+                                        <th>餐點</th>
+                                        <th>數量</th>
+                                        <th>總價</th>
+                                        <th>狀態</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in active_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'group_buys:group_buy_detail' order.group_buy.id %}">
+                                                {{ order.group_buy.title }}
+                                            </a>
+                                        </td>
+                                        <td>{{ order.meal_name }}</td>
+                                        <td>{{ order.quantity }}</td>
+                                        <td>${{ order.get_total_price }}</td>
+                                        <td>
+                                            <span class="badge bg-{% if order.payment_status == 'paid' %}success{% elif order.payment_status == 'unpaid' %}warning{% else %}secondary{% endif %}">
+                                                {{ order.get_payment_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'orders:edit_order' order.id %}" class="btn btn-sm btn-outline-primary">編輯</a>
+                                            <a href="{% url 'orders:cancel_order' order.id %}" class="btn btn-sm btn-outline-danger">取消</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">目前沒有進行中的訂單</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 已完成的訂單 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> 已完成的訂單</h5>
+                </div>
+                <div class="card-body">
+                    {% if completed_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>團購</th>
+                                        <th>餐點</th>
+                                        <th>數量</th>
+                                        <th>總價</th>
+                                        <th>狀態</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in completed_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'group_buys:group_buy_detail' order.group_buy.id %}">
+                                                {{ order.group_buy.title }}
+                                            </a>
+                                        </td>
+                                        <td>{{ order.meal_name }}</td>
+                                        <td>{{ order.quantity }}</td>
+                                        <td>${{ order.get_total_price }}</td>
+                                        <td>
+                                            <span class="badge bg-success">已完成</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'orders:order_detail' order.id %}" class="btn btn-sm btn-outline-info">查看</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">目前沒有已完成的訂單</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 已取消的訂單 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-x-circle"></i> 已取消的訂單</h5>
+                </div>
+                <div class="card-body">
+                    {% if cancelled_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>團購</th>
+                                        <th>餐點</th>
+                                        <th>數量</th>
+                                        <th>總價</th>
+                                        <th>狀態</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in cancelled_orders %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'group_buys:group_buy_detail' order.group_buy.id %}">
+                                                {{ order.group_buy.title }}
+                                            </a>
+                                        </td>
+                                        <td>{{ order.meal_name }}</td>
+                                        <td>{{ order.quantity }}</td>
+                                        <td>${{ order.get_total_price }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">已取消</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'orders:order_detail' order.id %}" class="btn btn-sm btn-outline-info">查看</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">目前沒有已取消的訂單</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

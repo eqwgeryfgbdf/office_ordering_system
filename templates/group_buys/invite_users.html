@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}邀請用戶 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">邀請用戶加入團購</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 團購基本信息 -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> 團購信息</h6>
+                        <p class="mb-2">
+                            <strong>標題：</strong>{{ group_buy.title }}<br>
+                            <strong>餐廳：</strong>{{ group_buy.store.name }}<br>
+                            <strong>發起人：</strong>{{ group_buy.get_host_display_name }}<br>
+                            <strong>截止時間：</strong>{{ group_buy.end_time|date:"Y-m-d H:i" }}
+                        </p>
+                    </div>
+
+                    <!-- 邀請表單 -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- 匿名邀請者姓名字段 -->
+                        {% if not user.is_authenticated %}
+                        <div class="mb-3">
+                            <label for="{{ form.anonymous_inviter_name.id_for_label }}" class="form-label">
+                                {{ form.anonymous_inviter_name.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.anonymous_inviter_name }}
+                            {% if form.anonymous_inviter_name.help_text %}
+                            <div class="form-text">{{ form.anonymous_inviter_name.help_text }}</div>
+                            {% endif %}
+                            {% if form.anonymous_inviter_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.anonymous_inviter_name.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- 邀請用戶 -->
+                        <div class="mb-3">
+                            <label for="{{ form.invited_user.id_for_label }}" class="form-label">
+                                {{ form.invited_user.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.invited_user }}
+                            {% if form.invited_user.help_text %}
+                            <div class="form-text">{{ form.invited_user.help_text }}</div>
+                            {% endif %}
+                            {% if form.invited_user.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.invited_user.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 邀請消息 -->
+                        <div class="mb-3">
+                            <label for="{{ form.message.id_for_label }}" class="form-label">
+                                {{ form.message.label }}
+                            </label>
+                            {{ form.message }}
+                            {% if form.message.help_text %}
+                            <div class="form-text">{{ form.message.help_text }}</div>
+                            {% endif %}
+                            {% if form.message.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.message.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 按鈕 -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> 發送邀請
+                            </button>
+                            <a href="{% url 'group_buys:group_buy_detail' group_buy.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回團購
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 已發送的邀請 -->
+            {% if invitations %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-envelope"></i> 已發送的邀請</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>被邀請用戶</th>
+                                    <th>邀請消息</th>
+                                    <th>發送時間</th>
+                                    <th>狀態</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invitation in invitations %}
+                                <tr>
+                                    <td>{{ invitation.invited_user.username }}</td>
+                                    <td>{{ invitation.message|default:"-" }}</td>
+                                    <td>{{ invitation.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if invitation.is_accepted %}success{% elif invitation.is_declined %}danger{% else %}warning{% endif %}">
+                                            {% if invitation.is_accepted %}已接受{% elif invitation.is_declined %}已拒絕{% else %}待回應{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- 注意事項 -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> 注意事項</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>只能邀請已註冊的用戶</li>
+                        <li>被邀請用戶會收到通知</li>
+                        <li>用戶可以選擇接受或拒絕邀請</li>
+                        <li>邀請在團購截止後自動失效</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ group_buy.title }} - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- 團購詳情 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3 class="mb-0">{{ group_buy.title }}</h3>
+                        <span class="badge {% if group_buy.status == 'active' %}bg-success{% elif group_buy.status == 'closed' %}bg-secondary{% else %}bg-danger{% endif %} fs-6">
+                            {{ group_buy.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-shop"></i> 餐廳</h6>
+                            <p class="mb-2">{{ group_buy.store.name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-person"></i> 發起人</h6>
+                            <p class="mb-2">{{ group_buy.get_host_display_name }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="bi bi-info-circle"></i> 團購說明</h6>
+                        <p class="mb-2">{{ group_buy.description|default:"無說明" }}</p>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-clock"></i> 截止時間</h6>
+                            <p class="mb-2">{{ group_buy.end_time|date:"Y-m-d H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-currency-dollar"></i> 最低訂購金額</h6>
+                            <p class="mb-2">${{ group_buy.min_order_amount }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作按鈕 -->
+                    <div class="d-flex gap-2">
+                                                    {% if group_buy.status == 'active' %}
+                                {% if user.is_authenticated %}
+                                    {% if user_has_joined %}
+                                        <span class="badge bg-info fs-6">已參與</span>
+                                    {% else %}
+                                        <a href="{% url 'orders:create_order' group_buy.id %}" class="btn btn-success">
+                                            <i class="bi bi-plus-circle"></i> 參與團購
+                                        </a>
+                                    {% endif %}
+                                {% else %}
+                                    <a href="{% url 'orders:create_order' group_buy.id %}" class="btn btn-success">
+                                        <i class="bi bi-plus-circle"></i> 參與團購
+                                    </a>
+                                {% endif %}
+                            
+                            <!-- 管理按鈕 -->
+                            {% if user.is_authenticated and group_buy.host == user %}
+                                <a href="{% url 'group_buys:edit_group_buy' group_buy.id %}" class="btn btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 編輯團購
+                                </a>
+                                <a href="{% url 'group_buys:cancel_group_buy' group_buy.id %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-x-circle"></i> 取消團購
+                                </a>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'group_buys:invite_users' group_buy.id %}" class="btn btn-outline-info">
+                                        <i class="bi bi-person-plus"></i> 邀請用戶
+                                    </a>
+                                    <a href="{% url 'group_buys:create_invite_link' group_buy.id %}" class="btn btn-outline-success">
+                                        <i class="bi bi-link-45deg"></i> 創建邀請連結
+                                    </a>
+                                    <a href="{% url 'group_buys:manage_invite_links' group_buy.id %}" class="btn btn-outline-warning">
+                                        <i class="bi bi-gear"></i> 管理連結
+                                    </a>
+                                </div>
+                            {% elif not user.is_authenticated %}
+                                <a href="{% url 'group_buys:edit_group_buy' group_buy.id %}" class="btn btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 編輯團購
+                                </a>
+                                <a href="{% url 'group_buys:cancel_group_buy' group_buy.id %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-x-circle"></i> 取消團購
+                                </a>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'group_buys:invite_users' group_buy.id %}" class="btn btn-outline-info">
+                                        <i class="bi bi-person-plus"></i> 邀請用戶
+                                    </a>
+                                    <a href="{% url 'group_buys:create_invite_link' group_buy.id %}" class="btn btn-outline-success">
+                                        <i class="bi bi-link-45deg"></i> 創建邀請連結
+                                    </a>
+                                    <a href="{% url 'group_buys:manage_invite_links' group_buy.id %}" class="btn btn-outline-warning">
+                                        <i class="bi bi-gear"></i> 管理連結
+                                    </a>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <a href="{% url 'group_buys:group_buy_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 訂單列表 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">參與訂單</h5>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>參與者</th>
+                                        <th>餐點</th>
+                                        <th>數量</th>
+                                        <th>單價</th>
+                                        <th>總價</th>
+                                        <th>備註</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                    <tr>
+                                        <td>{{ order.get_display_name }}</td>
+                                        <td>{{ order.meal_name }}</td>
+                                        <td>{{ order.quantity }}</td>
+                                        <td>${{ order.price }}</td>
+                                        <td>${{ order.get_total_price }}</td>
+                                        <td>{{ order.remark|default:"-" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <h6>參與人數</h6>
+                                    <p class="fs-4 text-primary">{{ participant_count }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <h6>訂單總數</h6>
+                                    <p class="fs-4 text-success">{{ orders.count }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <h6>總金額</h6>
+                                    <p class="fs-4 text-info">${{ total_amount }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">目前還沒有訂單</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 側邊欄 -->
+        <div class="col-md-4">
+            <!-- 團購統計 -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-graph-up"></i> 團購統計</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <small class="text-muted">狀態</small>
+                        <div class="fw-bold">{{ group_buy.get_status_display }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">創建時間</small>
+                        <div class="fw-bold">{{ group_buy.created_at|date:"Y-m-d H:i" }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">參與人數</small>
+                        <div class="fw-bold">{{ participant_count }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">總金額</small>
+                        <div class="fw-bold text-success">${{ total_amount }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 餐廳信息 -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-shop"></i> 餐廳信息</h6>
+                </div>
+                <div class="card-body">
+                    <h6>{{ group_buy.store.name }}</h6>
+                    <p class="text-muted small">{{ group_buy.store.description|truncatewords:15 }}</p>
+                    <a href="{% url 'stores:store_detail' group_buy.store.id %}" class="btn btn-outline-primary btn-sm">
+                        查看餐廳詳情
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

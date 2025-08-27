@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}首頁 - 團購點餐系統{% endblock %}
+
+{% block content %}
+        <div class="row">
+            <div class="col-md-8">
+                <h1>歡迎使用團購點餐系統</h1>
+                <p class="lead">與同事一起團購美食，享受優惠價格！</p>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">最新團購</h5>
+                                {% if active_group_buys %}
+                                    {% for group_buy in active_group_buys %}
+                                        <div class="mb-3">
+                                            <h6>{{ group_buy.title }}</h6>
+                                            <p class="text-muted">{{ group_buy.store.name }}</p>
+                                            <small class="text-muted">截止時間：{{ group_buy.end_time|date:"Y-m-d H:i" }}</small>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="text-muted">目前沒有進行中的團購</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">熱門餐廳</h5>
+                                {% if popular_stores %}
+                                    {% for store in popular_stores %}
+                                        <div class="mb-3">
+                                            <h6>{{ store.name }}</h6>
+                                            <p class="text-muted">{{ store.description|truncatewords:10 }}</p>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="text-muted">暫無餐廳資料</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">快速操作</h5>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'group_buys:create_group_buy' %}" class="btn btn-primary">發起團購</a>
+                            <a href="{% url 'stores:store_list' %}" class="btn btn-outline-primary">瀏覽餐廳</a>
+                            <a href="{% url 'orders:my_orders' %}" class="btn btn-outline-secondary">查看訂單</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+{% endblock %}

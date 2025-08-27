@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}訂單詳情 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">訂單詳情</h4>
+                        <span class="badge bg-{% if order.payment_status == 'paid' %}success{% elif order.payment_status == 'unpaid' %}warning{% else %}secondary{% endif %} fs-6">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 訂單基本信息 -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-shop"></i> 餐廳</h6>
+                            <p class="mb-2">{{ order.group_buy.store.name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-person"></i> 訂購人</h6>
+                            <p class="mb-2">{{ order.get_display_name }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-list-ul"></i> 餐點</h6>
+                            <p class="mb-2">{{ order.meal_name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-hash"></i> 數量</h6>
+                            <p class="mb-2">{{ order.quantity }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-currency-dollar"></i> 單價</h6>
+                            <p class="mb-2">${{ order.price }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calculator"></i> 總價</h6>
+                            <p class="mb-2 text-success fw-bold">${{ order.get_total_price }}</p>
+                        </div>
+                    </div>
+                    
+                    {% if order.remark %}
+                    <div class="mb-4">
+                        <h6><i class="bi bi-chat-text"></i> 備註</h6>
+                        <p class="mb-2">{{ order.remark }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calendar"></i> 訂購時間</h6>
+                            <p class="mb-2">{{ order.created_at|date:"Y-m-d H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-clock"></i> 團購截止</h6>
+                            <p class="mb-2">{{ order.group_buy.end_time|date:"Y-m-d H:i" }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 團購信息 -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-people"></i> 團購信息</h6>
+                        <p class="mb-2"><strong>{{ order.group_buy.title }}</strong></p>
+                        <p class="mb-2">{{ order.group_buy.description|default:"無說明" }}</p>
+                        <small class="text-muted">
+                            發起人：{{ order.group_buy.get_host_display_name }} | 
+                            狀態：{{ order.group_buy.get_status_display }}
+                        </small>
+                    </div>
+                    
+                    <!-- 操作按鈕 -->
+                    <div class="d-flex gap-2">
+                        {% if can_edit %}
+                        <a href="{% url 'orders:edit_order' order.id %}" class="btn btn-outline-primary">
+                            <i class="bi bi-pencil"></i> 編輯訂單
+                        </a>
+                        {% endif %}
+                        
+                        {% if can_cancel %}
+                        <a href="{% url 'orders:cancel_order' order.id %}" class="btn btn-outline-danger">
+                            <i class="bi bi-x-circle"></i> 取消訂單
+                        </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'group_buys:group_buy_detail' order.group_buy.id %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回團購
+                        </a>
+                        
+                        <a href="{% url 'orders:my_orders' %}" class="btn btn-outline-info">
+                            <i class="bi bi-list"></i> 我的訂單
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 付款記錄 -->
+            {% if order.payments.exists %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-credit-card"></i> 付款記錄</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>付款方式</th>
+                                    <th>金額</th>
+                                    <th>付款時間</th>
+                                    <th>記錄者</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in order.payments.all %}
+                                <tr>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td>${{ payment.amount }}</td>
+                                    <td>{{ payment.created_at|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ payment.get_display_name }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

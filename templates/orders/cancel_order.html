@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}取消訂單 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">取消訂單</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 訂單基本信息 -->
+                    <div class="alert alert-warning">
+                        <h6><i class="bi bi-exclamation-triangle"></i> 確認取消訂單</h6>
+                        <p class="mb-2">您即將取消以下訂單，此操作無法撤銷：</p>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-shop"></i> 餐廳</h6>
+                            <p class="mb-2">{{ order.group_buy.store.name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-person"></i> 訂購人</h6>
+                            <p class="mb-2">{{ order.get_display_name }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-list-ul"></i> 餐點</h6>
+                            <p class="mb-2">{{ order.meal_name }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-hash"></i> 數量</h6>
+                            <p class="mb-2">{{ order.quantity }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-currency-dollar"></i> 單價</h6>
+                            <p class="mb-2">${{ order.price }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calculator"></i> 總價</h6>
+                            <p class="mb-2 text-success fw-bold">${{ order.get_total_price }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-calendar"></i> 訂購時間</h6>
+                            <p class="mb-2">{{ order.created_at|date:"Y-m-d H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-clock"></i> 團購截止</h6>
+                            <p class="mb-2">{{ order.group_buy.end_time|date:"Y-m-d H:i" }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 團購信息 -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-people"></i> 團購信息</h6>
+                        <p class="mb-2"><strong>{{ order.group_buy.title }}</strong></p>
+                        <p class="mb-2">{{ order.group_buy.description|default:"無說明" }}</p>
+                        <small class="text-muted">
+                            發起人：{{ order.group_buy.get_host_display_name }} | 
+                            狀態：{{ order.group_buy.get_status_display }}
+                        </small>
+                    </div>
+                    
+                    <!-- 取消原因 -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label for="cancel_reason" class="form-label">
+                                取消原因 <span class="text-muted">(可選)</span>
+                            </label>
+                            <textarea name="cancel_reason" id="cancel_reason" class="form-control" rows="3" 
+                                      placeholder="請說明取消訂單的原因..."></textarea>
+                        </div>
+                        
+                        <!-- 按鈕 -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('確定要取消此訂單嗎？此操作無法撤銷。')">
+                                <i class="bi bi-x-circle"></i> 確認取消
+                            </button>
+                            <a href="{% url 'orders:order_detail' order.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回訂單
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 注意事項 -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-exclamation-triangle"></i> 注意事項</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>只能取消自己的訂單</li>
+                        <li>團購截止後無法取消訂單</li>
+                        <li>已付款的訂單無法取消</li>
+                        <li>取消後訂單將標記為"已取消"狀態</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

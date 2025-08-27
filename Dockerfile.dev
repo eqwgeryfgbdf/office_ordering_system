@@ -1,0 +1,43 @@
+# 使用Python 3.11作為基礎鏡像
+FROM python:3.11-slim
+
+# 設置環境變量
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV DJANGO_SETTINGS_MODULE=group_order_system.settings
+
+# 設置工作目錄
+WORKDIR /app
+
+# 安裝系統依賴
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    default-libmysqlclient-dev \
+    pkg-config \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# 安裝Python依賴
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 安裝開發工具
+RUN pip install --no-cache-dir \
+    ipython \
+    ipdb \
+    django-debug-toolbar \
+    django-extensions
+
+# 複製項目代碼
+COPY . .
+
+# 創建必要的目錄
+RUN mkdir -p /app/staticfiles /app/media
+
+# 暴露端口
+EXPOSE 8000
+
+# 開發環境的默認命令
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

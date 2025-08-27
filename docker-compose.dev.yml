@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # MySQL 數據庫
+  db:
+    image: mysql:8.0
+    container_name: group_order_db_dev
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: group_order_system
+      MYSQL_USER: django_user
+      MYSQL_PASSWORD: django_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - group_order_network
+
+  # Redis 緩存
+  redis:
+    image: redis:7-alpine
+    container_name: group_order_redis_dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - group_order_network
+
+  # Django 開發服務
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: group_order_web_dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    environment:
+      - DEBUG=True
+      - DJANGO_SETTINGS_MODULE=group_order_system.settings
+      - SECRET_KEY=django-insecure-dev-key-for-development-only
+      - ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+      - DB_NAME=group_order_system
+      - DB_USER=django_user
+      - DB_PASSWORD=django_password
+      - DB_HOST=db
+      - DB_PORT=3306
+      - TIME_ZONE=Asia/Taipei
+      - LANGUAGE_CODE=zh-hant
+      - DATABASE_URL=mysql://django_user:django_password@db:3306/group_order_system
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+    networks:
+      - group_order_network
+    command: >
+      sh -c "python manage.py runserver 0.0.0.0:8000"
+
+  # Nginx 反向代理（開發環境可選）
+  nginx:
+    image: nginx:alpine
+    container_name: group_order_nginx_dev
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.dev.conf:/etc/nginx/nginx.conf
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    depends_on:
+      - web
+    networks:
+      - group_order_network
+
+volumes:
+  mysql_data:
+  redis_data:
+  static_volume:
+  media_volume:
+
+networks:
+  group_order_network:
+    driver: bridge

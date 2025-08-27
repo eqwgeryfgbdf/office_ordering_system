@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}參與團購 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">參與團購：{{ group_buy.title }}</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 團購資訊 -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-shop"></i> {{ group_buy.store.name }}</h6>
+                        <p class="mb-2">{{ group_buy.description }}</p>
+                        <small class="text-muted">
+                            截止時間：{{ group_buy.end_time|date:"Y-m-d H:i" }} | 
+                            發起人：{{ group_buy.get_host_display_name }}
+                        </small>
+                    </div>
+
+                    <!-- 訂單表單 -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- 匿名用戶姓名字段 -->
+                        {% if not user.is_authenticated %}
+                        <div class="mb-3">
+                            <label for="{{ form.anonymous_name.id_for_label }}" class="form-label">
+                                {{ form.anonymous_name.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.anonymous_name }}
+                            {% if form.anonymous_name.help_text %}
+                            <div class="form-text">{{ form.anonymous_name.help_text }}</div>
+                            {% endif %}
+                            {% if form.anonymous_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.anonymous_name.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- 餐點名稱 -->
+                        <div class="mb-3">
+                            <label for="{{ form.meal_name.id_for_label }}" class="form-label">
+                                {{ form.meal_name.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.meal_name }}
+                            {% if form.meal_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.meal_name.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 價格和數量 -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.price.id_for_label }}" class="form-label">
+                                        {{ form.price.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.price }}
+                                    {% if form.price.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.price.errors %}
+                                        {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.quantity.id_for_label }}" class="form-label">
+                                        {{ form.quantity.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.quantity }}
+                                    {% if form.quantity.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.quantity.errors %}
+                                        {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 備註 -->
+                        <div class="mb-3">
+                            <label for="{{ form.remark.id_for_label }}" class="form-label">
+                                {{ form.remark.label }}
+                            </label>
+                            {{ form.remark }}
+                            {% if form.remark.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.remark.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 按鈕 -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> 確認參與
+                            </button>
+                            <a href="{% url 'group_buys:group_buy_detail' group_buy.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回團購
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 注意事項 -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> 注意事項</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>請確認餐點名稱、價格和數量無誤</li>
+                        <li>團購截止後無法修改訂單</li>
+                        <li>如需取消訂單，請在團購截止前聯繫團購發起人</li>
+                        {% if not user.is_authenticated %}
+                        <li><strong>未登錄用戶請填寫姓名，以便識別您的訂單</strong></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

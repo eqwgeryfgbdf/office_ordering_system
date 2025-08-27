@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ store.name }} - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- 餐廳資訊 -->
+        <div class="col-md-8">
+            <div class="card">
+                {% if store.image %}
+                <img src="{{ store.image.url }}" class="card-img-top" alt="{{ store.name }}">
+                {% endif %}
+                <div class="card-body">
+                    <h2 class="card-title">{{ store.name }}</h2>
+                    <p class="card-text">{{ store.description }}</p>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-geo-alt"></i> 地址</h6>
+                            <p>{{ store.address }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="bi bi-telephone"></i> 電話</h6>
+                            <p>{{ store.phone|default:"未提供" }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="bi bi-tags"></i> 標籤</h6>
+                        {% for tag in store.get_tags_list %}
+                        <span class="badge bg-secondary me-1">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'group_buys:create_group_buy_for_store' store.id %}" class="btn btn-success">
+                            <i class="bi bi-plus-circle"></i> 發起團購
+                        </a>
+                        <a href="{% url 'stores:store_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 菜單 -->
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list-ul"></i> 菜單</h5>
+                    <a href="{% url 'stores:menu_import' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-upload"></i> 匯入菜單
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div id="menu-container">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">載入中...</span>
+                            </div>
+                            <p class="mt-2 text-muted">正在載入菜單...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 側邊欄 -->
+        <div class="col-md-4">
+            <!-- 餐廳評價 -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-star"></i> 餐廳評價</h6>
+                </div>
+                <div class="card-body">
+                    {% if reviews %}
+                        {% for review in reviews %}
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ review.get_display_name }}</strong>
+                                <small class="text-muted">{{ review.created_at|date:"Y-m-d" }}</small>
+                            </div>
+                            <div class="mb-1">
+                                {% for i in "12345" %}
+                                <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill text-warning{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                            <p class="mb-0">{{ review.comment }}</p>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">目前沒有評價</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 新增評價 -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-chat-dots"></i> 新增評價</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <button type="submit" class="btn btn-primary btn-sm">提交評價</button>
+                    </form>
+                    {% if not user.is_authenticated %}
+                    <small class="text-muted">未登錄用戶可以匿名評價</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 載入菜單
+    fetch('{% url "stores:get_menu_items" store.id %}')
+        .then(response => response.json())
+        .then(data => {
+            const menuContainer = document.getElementById('menu-container');
+            
+            if (Object.keys(data.menu_by_category).length === 0) {
+                menuContainer.innerHTML = `
+                    <div class="text-center">
+                        <p class="text-muted mb-2">目前還沒有菜單</p>
+                        <a href="{% url 'stores:menu_import' %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-upload"></i> 立即匯入菜單
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+            
+            let menuHtml = '';
+            for (const [category, items] of Object.entries(data.menu_by_category)) {
+                menuHtml += `
+                    <div class="mb-4">
+                        <h6 class="text-primary border-bottom pb-2">${category}</h6>
+                        <div class="row">
+                `;
+                
+                items.forEach(item => {
+                    menuHtml += `
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <h6 class="card-title mb-1">${item.name}</h6>
+                                        ${item.is_popular ? '<span class="badge bg-warning">熱門</span>' : ''}
+                                    </div>
+                                    <p class="card-text small text-muted mb-2">${item.description || ''}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-success fw-bold">$${item.price}</span>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="addToOrder('${item.name}', ${item.price})">
+                                            <i class="bi bi-plus"></i> 加入訂單
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                menuHtml += `
+                        </div>
+                    </div>
+                `;
+            }
+            
+            menuContainer.innerHTML = menuHtml;
+        })
+        .catch(error => {
+            console.error('載入菜單失敗:', error);
+            document.getElementById('menu-container').innerHTML = `
+                <div class="text-center">
+                    <p class="text-danger mb-2">載入菜單失敗</p>
+                    <button class="btn btn-outline-primary btn-sm" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise"></i> 重新載入
+                    </button>
+                </div>
+            `;
+        });
+});
+
+function addToOrder(mealName, price) {
+    // 這裡可以實現加入訂單的邏輯
+    alert(`已將 ${mealName} 加入訂單，價格：$${price}`);
+}
+</script>
+{% endblock %}

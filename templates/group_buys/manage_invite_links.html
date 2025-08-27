@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}管理邀請連結 - 團購點餐系統{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">管理邀請連結</h4>
+                    <a href="{% url 'group_buys:create_invite_link' group_buy.id %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> 創建新連結
+                    </a>
+                </div>
+                <div class="card-body">
+                    <!-- 團購基本信息 -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> 團購信息</h6>
+                        <p class="mb-2">
+                            <strong>標題：</strong>{{ group_buy.title }}<br>
+                            <strong>餐廳：</strong>{{ group_buy.store.name }}<br>
+                            <strong>發起人：</strong>{{ group_buy.get_host_display_name }}
+                        </p>
+                    </div>
+
+                    {% if invite_links %}
+                    <!-- 邀請連結列表 -->
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>邀請碼</th>
+                                    <th>邀請者</th>
+                                    <th>邀請訊息</th>
+                                    <th>狀態</th>
+                                    <th>使用次數</th>
+                                    <th>過期時間</th>
+                                    <th>創建時間</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for link in invite_links %}
+                                <tr>
+                                    <td>
+                                        <code class="fs-6">{{ link.invite_code }}</code>
+                                        <button class="btn btn-sm btn-outline-secondary ms-2" 
+                                                onclick="copyToClipboard('{{ link.invite_code }}')"
+                                                title="複製邀請碼">
+                                            <i class="bi bi-clipboard"></i>
+                                        </button>
+                                    </td>
+                                    <td>{{ link.get_inviter_display_name }}</td>
+                                    <td>
+                                        {% if link.message %}
+                                        {{ link.message|truncatechars:30 }}
+                                        {% else %}
+                                        <span class="text-muted">無</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if link.is_active %}
+                                        <span class="badge bg-success">啟用</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">禁用</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if link.max_uses > 0 %}
+                                        {{ link.used_count }} / {{ link.max_uses }}
+                                        {% else %}
+                                        {{ link.used_count }} / ∞
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if link.expires_at %}
+                                        {{ link.expires_at|date:"m/d H:i" }}
+                                        {% else %}
+                                        <span class="text-muted">永不過期</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ link.created_at|date:"m/d H:i" }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            {% if link.is_active %}
+                                            <a href="{% url 'group_buys:toggle_invite_link' link.id %}" 
+                                               class="btn btn-sm btn-warning" 
+                                               title="禁用連結">
+                                                <i class="bi bi-pause-circle"></i>
+                                            </a>
+                                            {% else %}
+                                            <a href="{% url 'group_buys:toggle_invite_link' link.id %}" 
+                                               class="btn btn-sm btn-success" 
+                                               title="啟用連結">
+                                                <i class="bi bi-play-circle"></i>
+                                            </a>
+                                            {% endif %}
+                                            <a href="{% url 'group_buys:delete_invite_link' link.id %}" 
+                                               class="btn btn-sm btn-danger" 
+                                               title="刪除連結"
+                                               onclick="return confirm('確定要刪除此邀請連結嗎？')">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 邀請連結使用說明 -->
+                    <div class="alert alert-warning mt-3">
+                        <h6><i class="bi bi-lightbulb"></i> 使用說明</h6>
+                        <p class="mb-2">用戶可以通過以下方式使用邀請連結：</p>
+                        <ul class="mb-0">
+                            <li>直接訪問：<code>http://yourdomain.com/group-buys/invite/INVITECODE/</code></li>
+                            <li>分享邀請碼：將邀請碼分享給朋友，讓他們手動輸入</li>
+                            <li>點擊複製按鈕可以快速複製邀請碼</li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <!-- 沒有邀請連結時的提示 -->
+                    <div class="text-center py-5">
+                        <i class="bi bi-link-45deg display-1 text-muted"></i>
+                        <h5 class="mt-3">還沒有邀請連結</h5>
+                        <p class="text-muted">創建一個邀請連結來邀請朋友加入團購</p>
+                        <a href="{% url 'group_buys:create_invite_link' group_buy.id %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> 創建邀請連結
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 返回按鈕 -->
+            <div class="text-center mt-3">
+                <a href="{% url 'group_buys:group_buy_detail' group_buy.id %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回團購
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        // 顯示複製成功提示
+        const button = event.target.closest('button');
+        const originalIcon = button.innerHTML;
+        button.innerHTML = '<i class="bi bi-check"></i>';
+        button.classList.remove('btn-outline-secondary');
+        button.classList.add('btn-success');
+        
+        setTimeout(function() {
+            button.innerHTML = originalIcon;
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-secondary');
+        }, 2000);
+    }).catch(function(err) {
+        console.error('複製失敗:', err);
+        alert('複製失敗，請手動複製');
+    });
+}
+</script>
+{% endblock %}
